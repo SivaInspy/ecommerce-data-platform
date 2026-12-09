@@ -8,12 +8,14 @@ from app.schemas.order_schema import order_schema
 from app.transformers.data_quality import validate_orders
 from app.transformers.order_transformer import transform_orders
 
+from config.settings import BRONZE_PATH
 from config.settings import SILVER_PATH
+from config.settings import QUARANTINE_PATH
 from config.settings import QUARANTINE_PATH
 
 
 # Bronze streaming output contains multiple Parquet part files.
-BRONZE_PATH = "bronze/*.parquet"
+# BRONZE_PATH = "bronze/*.parquet"
 
 
 def start_silver_batch():

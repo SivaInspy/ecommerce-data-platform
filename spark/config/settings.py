@@ -14,15 +14,17 @@ KAFKA_BOOTSTRAP_SERVERS = "localhost:9092"
 KAFKA_TOPIC = "orders"
 
 # Checkpoint locations retain query offsets/state and should be reused on restart.
-BRONZE_CHECKPOINT_LOCATION = "checkpoint_bronze"
+BRONZE_CHECKPOINT_LOCATION = "app/data/checkpoint/checkpoint_bronze"
 
-SILVER_CHECKPOINT_LOCATION = "checkpoint_silver"
+SILVER_CHECKPOINT_LOCATION = "app/data/checkpoint/checkpoint_silver"
+
+GOLD_CHECKPOINT_LOCATION = "app/data/checkpoint/checkpoint_gold"
 
 # Data paths are relative to the Spark working directory.
-BRONZE_PATH = "bronze"
+BRONZE_PATH = "app/data/bronze"
 
-SILVER_PATH = "silver/data"
+SILVER_PATH = "app/data/silver"
 
-QUARANTINE_PATH = "quarantine/data"
+QUARANTINE_PATH = "app/data/quarantine"
 
 LOG_LEVEL = "ERROR"

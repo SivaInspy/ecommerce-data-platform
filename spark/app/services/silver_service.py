@@ -6,13 +6,11 @@ from app.schemas.order_schema import order_schema
 from app.transformers.data_quality import validate_orders
 from app.transformers.order_transformer import transform_orders
 
-from config.settings import SILVER_CHECKPOINT_LOCATION
-from config.settings import SILVER_PATH
-from config.settings import QUARANTINE_PATH
-
-
 # Source path is relative to the Spark process working directory.
-BRONZE_PATH = "bronze"
+from config.settings import BRONZE_PATH
+from config.settings import SILVER_PATH
+from config.settings import SILVER_CHECKPOINT_LOCATION
+from config.settings import QUARANTINE_PATH
 
 
 def process_silver_batch(bronze_batch_df, micro_batch_id):

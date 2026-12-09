@@ -1,3 +1,20 @@
-kafka-python==2.0.2
 faker==37.5.3
 pandas==2.3.2
+
+# Apache Spark
+pyspark==4.0.0
+
+# Kafka Python Client
+kafka-python==2.0.2
+
+# ZooKeeper Python Client (only if used by Python code)
+kazoo
+
+# Infrastructure Versions (installed separately)
+# Apache Kafka: 3.8.1
+# Apache ZooKeeper: 3.8.4
+# Java JDK: 21
+# Scala: 2.13
+
+# Spark Kafka Connector (configured in SparkSession)
+# org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.0

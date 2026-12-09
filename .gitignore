@@ -8,11 +8,11 @@ __pycache__/
 *.py[cod]
 
 # Spark output
-spark/bronze/
-spark/silver/
-spark/gold/
-spark/checkpoint/
-spark/quarantine/
+spark/app/data/bronze/
+spark/app/data/silver/
+spark/app/data/gold/
+spark/app/data/checkpoint/
+spark/app/data/quarantine/
 
 # Logs
 *.log
@@ -32,9 +32,9 @@ dist/
 build/
 
 # Checkpoint directories
-spark/checkpoint_bronze/
-spark/checkpoint_silver/
-spark/checkpoint_gold/
+spark/app/data/checkpoint/checkpoint_bronze/
+spark/app/data/checkpoint/checkpoint_silver/
+spark/app/data/checkpoint/checkpoint_gold/
 
 # Airflow
 airflow/logs/

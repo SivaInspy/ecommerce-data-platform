@@ -28,6 +28,7 @@ def read_kafka_orders() -> DataFrame:
             "subscribe",
             KAFKA_TOPIC
         )
+        .option("startingOffsets", "earliest")
         .load()
     )
 
