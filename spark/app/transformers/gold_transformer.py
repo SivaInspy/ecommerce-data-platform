@@ -1,5 +1,9 @@
 """Business aggregations that shape Silver orders into Gold datasets."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import DataFrame
 
 from pyspark.sql.functions import avg
@@ -7,6 +11,10 @@ from pyspark.sql.functions import count
 from pyspark.sql.functions import sum
 from pyspark.sql.functions import to_date
 
+
+# ---------------------------------------------------------
+# Revenue aggregation by category
+# ---------------------------------------------------------
 
 def revenue_by_category(orders_df: DataFrame) -> DataFrame:
     """Aggregate order count and revenue by product category.
@@ -29,6 +37,10 @@ def revenue_by_category(orders_df: DataFrame) -> DataFrame:
     )
 
 
+# ---------------------------------------------------------
+# Revenue aggregation by city
+# ---------------------------------------------------------
+
 def revenue_by_city(orders_df: DataFrame) -> DataFrame:
     """Aggregate order count and revenue by city.
 
@@ -50,6 +62,10 @@ def revenue_by_city(orders_df: DataFrame) -> DataFrame:
     )
 
 
+# ---------------------------------------------------------
+# Overall business metrics
+# ---------------------------------------------------------
+
 def overall_metrics(orders_df: DataFrame) -> DataFrame:
     """Calculate total orders, total revenue, and average order value.
 
@@ -70,11 +86,15 @@ def overall_metrics(orders_df: DataFrame) -> DataFrame:
     )
 
 
+# ---------------------------------------------------------
+# Daily sales trend
+# ---------------------------------------------------------
+
 def sales_trend(orders_df: DataFrame) -> DataFrame:
     """Aggregate order count and revenue by calendar date.
 
     Args:
-        orders_df: Silver order DataFrame with timestamp-typed ``order_time``.
+        orders_df: Silver order DataFrame with timestamp-typed order_time.
 
     Returns:
         DataFrame: Date, total revenue, and order count, sorted by date.
