@@ -1,5 +1,9 @@
 """Silver streaming job that validates and persists each Bronze micro-batch."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import SparkSession
 
 from app.schemas.order_schema import order_schema
@@ -12,6 +16,10 @@ from config.settings import SILVER_PATH
 from config.settings import SILVER_CHECKPOINT_LOCATION
 from config.settings import QUARANTINE_PATH
 
+
+# ---------------------------------------------------------
+# Function and class definitions
+# ---------------------------------------------------------
 
 def process_silver_batch(bronze_batch_df, micro_batch_id):
     """Validate and append one streaming micro-batch to Silver/quarantine.
