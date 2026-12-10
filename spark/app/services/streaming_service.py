@@ -12,7 +12,7 @@ from config.settings import BRONZE_PATH
 
 
 # ---------------------------------------------------------
-# Function and class definitions
+# Bronze streaming process
 # ---------------------------------------------------------
 
 def start_bronze_stream():
