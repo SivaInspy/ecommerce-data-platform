@@ -1,3 +1,7 @@
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 """Convert Kafka message values into typed order columns."""
 
 from pyspark.sql.functions import col
@@ -5,6 +9,10 @@ from pyspark.sql.functions import from_json
 
 from app.schemas.order_schema import order_schema
 
+
+# ---------------------------------------------------------
+# Function definitions
+# ---------------------------------------------------------
 
 def parse_orders(orders_df):
     """Parse each Kafka ``value`` field as JSON using ``order_schema``.
