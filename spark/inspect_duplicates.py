@@ -1,5 +1,9 @@
 """Inspect Bronze quality results and repeated order IDs for analysis."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col
 from pyspark.sql.functions import count
@@ -9,9 +13,17 @@ from app.schemas.order_schema import order_schema
 from app.transformers.data_quality import validate_orders
 
 
+# ---------------------------------------------------------
+# Bronze data configuration
+# ---------------------------------------------------------
+
 # Glob all streaming Parquet part files in Bronze.
 BRONZE_PATH = "bronze/*.parquet"
 
+
+# ---------------------------------------------------------
+# Spark session initialization
+# ---------------------------------------------------------
 
 spark = (
     SparkSession.builder
@@ -22,6 +34,10 @@ spark = (
 
 spark.sparkContext.setLogLevel("ERROR")
 
+
+# ---------------------------------------------------------
+# Read and inspect Bronze data
+# ---------------------------------------------------------
 
 print("\n===== READING BRONZE DATA =====")
 
@@ -45,6 +61,10 @@ bronze_df.orderBy("order_id").show(
 )
 
 
+# ---------------------------------------------------------
+# Validate Bronze data quality
+# ---------------------------------------------------------
+
 print("\n===== DATA QUALITY VALIDATION =====")
 
 valid_orders_df, invalid_orders_df = validate_orders(bronze_df)
@@ -63,6 +83,10 @@ invalid_orders_df.orderBy("order_id").show(
     truncate=False
 )
 
+
+# ---------------------------------------------------------
+# Identify duplicate order IDs
+# ---------------------------------------------------------
 
 print("\n===== DUPLICATE ORDER IDS =====")
 
@@ -92,6 +116,10 @@ print(
 )
 
 
+# ---------------------------------------------------------
+# Calculate records removed by deduplication
+# ---------------------------------------------------------
+
 print("\n===== RECORDS REMOVED BY DEDUPLICATION =====")
 
 total_valid_records = valid_orders_df.count()
@@ -109,6 +137,10 @@ print(f"Valid records before deduplication: {total_valid_records}")
 print(f"Distinct order IDs: {distinct_order_ids}")
 print(f"Records removed by deduplication: {records_removed}")
 
+
+# ---------------------------------------------------------
+# Display duplicate record details
+# ---------------------------------------------------------
 
 print("\n===== DUPLICATE RECORD DETAILS =====")
 
@@ -132,6 +164,10 @@ duplicate_order_records_df.show(
     truncate=False
 )
 
+
+# ---------------------------------------------------------
+# Display duplicate analysis summary
+# ---------------------------------------------------------
 
 print("\n===== SUMMARY =====")
 
