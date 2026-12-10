@@ -11,7 +11,7 @@ from config.settings import LOG_LEVEL
 
 
 # ---------------------------------------------------------
-# Function and class definitions
+# Spark session initialization
 # ---------------------------------------------------------
 
 def create_spark_session():
