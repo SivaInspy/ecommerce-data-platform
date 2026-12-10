@@ -1,8 +1,8 @@
+"""Kafka source helpers for Spark Structured Streaming."""
+
 # ---------------------------------------------------------
 # Imports
 # ---------------------------------------------------------
-
-"""Kafka source helpers for Spark Structured Streaming."""
 
 from pyspark.sql import DataFrame
 
@@ -11,6 +11,10 @@ from app.session.spark_session import create_spark_session
 from config.settings import KAFKA_BOOTSTRAP_SERVERS
 from config.settings import KAFKA_TOPIC
 
+
+# ---------------------------------------------------------
+# Function definitions
+# ---------------------------------------------------------
 
 # ---------------------------------------------------------
 # Function definitions
