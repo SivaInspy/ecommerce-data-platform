@@ -1,10 +1,18 @@
 """Validation rules that split order records into valid and quarantine rows."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import DataFrame
 
 from pyspark.sql.functions import col
 from pyspark.sql.functions import when
 
+
+# ---------------------------------------------------------
+# Order data-quality validation
+# ---------------------------------------------------------
 
 def validate_orders(orders_df: DataFrame):
     """Classify orders using the first failing required-field/price rule.
@@ -13,9 +21,9 @@ def validate_orders(orders_df: DataFrame):
         orders_df: DataFrame conforming to the Bronze order schema.
 
     Returns:
-        tuple[DataFrame, DataFrame]: Valid rows without ``error_reason`` and
+        tuple[DataFrame, DataFrame]: Valid rows without error_reason and
         invalid rows with the reason they failed. Invalid rows are deduplicated
-        by ``(order_id, error_reason)``.
+        by (order_id, error_reason).
     """
 
     # Chained when clauses intentionally report only the first failure per row.
