@@ -11,18 +11,14 @@ from app.schemas.order_schema import order_schema
 
 
 # ---------------------------------------------------------
-# Function definitions
-# ---------------------------------------------------------
-
-# ---------------------------------------------------------
-# Function definitions
+# Order message parsing
 # ---------------------------------------------------------
 
 def parse_orders(orders_df):
-    """Parse each Kafka ``value`` field as JSON using ``order_schema``.
+    """Parse each Kafka value field as JSON using order_schema.
 
     Args:
-        orders_df: Streaming or batch DataFrame with Kafka's binary ``value`` column.
+        orders_df: Streaming or batch DataFrame with Kafka's binary value column.
 
     Returns:
         DataFrame: One column per order field. Malformed JSON produces null fields.
