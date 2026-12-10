@@ -85,24 +85,24 @@ def start_gold_job():
 
     print("\nWriting Gold datasets...")
 
-    category_revenue_df.write \\
-        .mode("overwrite") \\
-        .format("parquet") \\
+    category_revenue_df.write \
+        .mode("overwrite") \
+        .format("parquet") \
         .save(f"{GOLD_PATH}/revenue_by_category")
 
-    city_revenue_df.write \\
-        .mode("overwrite") \\
-        .format("parquet") \\
+    city_revenue_df.write \
+        .mode("overwrite") \
+        .format("parquet") \
         .save(f"{GOLD_PATH}/revenue_by_city")
 
-    overall_metrics_df.write \\
-        .mode("overwrite") \\
-        .format("parquet") \\
+    overall_metrics_df.write \
+        .mode("overwrite") \
+        .format("parquet") \
         .save(f"{GOLD_PATH}/overall_metrics")
 
-    daily_sales_trend_df.write \\
-        .mode("overwrite") \\
-        .format("parquet") \\
+    daily_sales_trend_df.write \
+        .mode("overwrite") \
+        .format("parquet") \
         .save(f"{GOLD_PATH}/sales_trend")
 
     print("Gold processing completed successfully.")
