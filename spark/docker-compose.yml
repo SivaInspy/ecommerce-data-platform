@@ -15,33 +15,17 @@ services:
       PYTHONPATH: /opt/spark-app
 
     volumes:
-
-      # Bronze data
+      # Mount all application data, including Bronze/Silver/Quarantine and checkpoints.
       - type: bind
-        source: ./bronze
-        target: /opt/spark-app/bronze
+        source: ./app/data
+        target: /opt/spark-app/app/data
 
-      # Silver data
-      - type: bind
-        source: ./silver
-        target: /opt/spark-app/silver
-
-      # Gold data
+      # Gold analytical datasets.
       - type: bind
         source: ./gold
         target: /opt/spark-app/gold
 
-      # Quarantine data
+      # BI-ready CSV exports.
       - type: bind
-        source: ./quarantine
-        target: /opt/spark-app/quarantine
-
-      # Bronze/Spark streaming checkpoint
-      - type: bind
-        source: ./checkpoint
-        target: /opt/spark-app/checkpoint
-
-      # Silver checkpoint
-      - type: bind
-        source: ./checkpoint_silver
-        target: /opt/spark-app/checkpoint_silver
+        source: ./bi_export
+        target: /opt/spark-app/bi_export
