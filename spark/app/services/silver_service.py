@@ -10,7 +10,6 @@ from app.schemas.order_schema import order_schema
 from app.transformers.data_quality import validate_orders
 from app.transformers.order_transformer import transform_orders
 
-# Source path is relative to the Spark process working directory.
 from config.settings import BRONZE_PATH
 from config.settings import SILVER_PATH
 from config.settings import SILVER_CHECKPOINT_LOCATION
@@ -18,7 +17,7 @@ from config.settings import QUARANTINE_PATH
 
 
 # ---------------------------------------------------------
-# Function and class definitions
+# Silver micro-batch processing
 # ---------------------------------------------------------
 
 def process_silver_batch(bronze_batch_df, micro_batch_id):
@@ -54,8 +53,12 @@ def process_silver_batch(bronze_batch_df, micro_batch_id):
     print(f"Completed Silver batch: {micro_batch_id}")
 
 
+# ---------------------------------------------------------
+# Silver streaming process
+# ---------------------------------------------------------
+
 def start_silver_stream():
-    """Stream Parquet files from Bronze through ``process_silver_batch`` until stopped.
+    """Stream Parquet files from Bronze through process_silver_batch until stopped.
 
     The configured checkpoint tracks progress for this streaming query.
     """
