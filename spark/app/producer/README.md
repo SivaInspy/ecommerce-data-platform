@@ -1,9 +1,32 @@
 # Kafka order producer
 
-This package directory is reserved for a modular producer implementation; its Python files are empty placeholders. The working sample publisher is the repository-level [`producer.py`](../producer.py). From the repository root, install `requirements.txt` and run:
+The sample Kafka producer implementation is in this directory:
 
-```powershell
-python producer.py
+```text
+spark/app/producer/producer.py
 ```
 
-It sends five fixed records to topic `orders` at `localhost:9092`, waiting two seconds between messages. Start Kafka and the Spark Bronze stream first. The root Compose stack advertises `kafka:29092` to clients on its internal network. Payloads conform to the [Spark order schema](../docs/ARCHITECTURE.md#order-schema).
+It publishes five fixed JSON order events to the Kafka `orders` topic using `kafka-python`, with a two-second pause between messages.
+
+## Run
+
+Start Kafka from the repository root:
+
+```powershell
+docker compose up -d
+```
+
+Start the Spark Bronze stream in a separate terminal, then run the producer from the Spark working directory:
+
+```powershell
+Set-Location spark
+python app/producer/producer.py
+```
+
+The producer currently uses the host broker address `localhost:9092`. If you run it inside a container, configure a broker address reachable from that container. The root Compose network advertises `kafka:29092` for clients attached to that network.
+
+## Event schema
+
+The sample payload fields conform to the Spark order schema in [`app/schemas/order_schema.py`](../schemas/order_schema.py). Keep producer payload changes aligned with that schema and the validation rules used by the Silver processing job.
+
+For the complete project flow, see the [root README](../../../README.md) and [Spark job guide](../../README.md).
