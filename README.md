@@ -125,6 +125,9 @@ ecommerce-data-platform/
 |   |
 |   |-- config/                   # Spark application settings
 |   |-- tests/                    # Consumer and Gold validation tests
+|   |   |-- test_consumer.py
+|   |   |-- validate_gold.py
+|   |   `-- validate_gold_metrics.py
 |   |-- bi_export/                # Reporting CSV snapshots
 |   |-- powerbi/                  # Power BI report and preview
 |   |-- run_bronze.py             # Bronze Kafka streaming entry point
@@ -133,10 +136,9 @@ ecommerce-data-platform/
 |   |-- run_gold.py               # Gold aggregation
 |   |-- export_gold_to_csv.py     # Gold-to-CSV export
 |   |-- inspect_duplicates.py     # Duplicate inspection utility
-|   |-- validate_gold.py          # Additional Gold validation
-|   |-- validate_gold_metrics.py  # Gold vs. Silver metric validation
 |   |-- Dockerfile
 |   |-- docker-compose.yml
+|   |-- requirements.txt
 |   `-- README.md
 |
 |-- artifacts/                    # Local Hadoop/Windows runtime utilities
@@ -302,7 +304,7 @@ Deduplication uses exact-row semantics rather than assuming that `order_id` alon
 
 ### Gold validation
 
-`spark/validate_gold_metrics.py` compares the overall Gold metrics with independently computed values from Silver, including total order count, revenue, and average order value.
+`spark/tests/validate_gold_metrics.py` compares the overall Gold metrics with independently computed values from Silver, including total order count, revenue, and average order value.
 
 ### BI export and Power BI
 
