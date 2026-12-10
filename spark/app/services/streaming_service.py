@@ -1,11 +1,19 @@
 """Bronze streaming query lifecycle."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from app.consumers.kafka_consumer import read_kafka_orders
 from app.parsers.order_parser import parse_orders
 
 from config.settings import BRONZE_CHECKPOINT_LOCATION
 from config.settings import BRONZE_PATH
 
+
+# ---------------------------------------------------------
+# Function and class definitions
+# ---------------------------------------------------------
 
 def start_bronze_stream():
     """Read Kafka orders, append parsed records to Bronze Parquet, and await shutdown.
