@@ -10,14 +10,18 @@ import time
 from kafka import KafkaProducer
 
 
-
 # ---------------------------------------------------------
 # Producer configuration
 # ---------------------------------------------------------
+
 # Host-side broker listener and topic consumed by Spark's Bronze stream.
 KAFKA_BOOTSTRAP_SERVERS = "localhost:9092"
 KAFKA_TOPIC = "orders"
 
+
+# ---------------------------------------------------------
+# Kafka producer initialization
+# ---------------------------------------------------------
 
 kafka_producer = KafkaProducer(
     bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS,
@@ -25,10 +29,10 @@ kafka_producer = KafkaProducer(
 )
 
 
-
 # ---------------------------------------------------------
 # Sample order events
 # ---------------------------------------------------------
+
 # Fixed demonstration payloads; fields must match Spark's order_schema.
 sample_order_events = [
 
@@ -100,10 +104,10 @@ sample_order_events = [
 ]
 
 
-
 # ---------------------------------------------------------
 # Publish sample events
 # ---------------------------------------------------------
+
 for order_event in sample_order_events:
 
     kafka_producer.send(
@@ -115,6 +119,10 @@ for order_event in sample_order_events:
 
     time.sleep(2)
 
+
+# ---------------------------------------------------------
+# Flush and close producer
+# ---------------------------------------------------------
 
 kafka_producer.flush()
 
