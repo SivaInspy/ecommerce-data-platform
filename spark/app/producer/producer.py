@@ -1,3 +1,7 @@
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 """Publish a small fixed sample of JSON order events to the Kafka topic."""
 
 import json
