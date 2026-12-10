@@ -1,5 +1,9 @@
 """Batch entry point for building Silver and quarantine Parquet outputs."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 import os
 
 from pyspark.sql import SparkSession
@@ -11,17 +15,16 @@ from app.transformers.order_transformer import transform_orders
 from config.settings import BRONZE_PATH
 from config.settings import SILVER_PATH
 from config.settings import QUARANTINE_PATH
-from config.settings import QUARANTINE_PATH
 
 
-# Bronze streaming output contains multiple Parquet part files.
-# BRONZE_PATH = "bronze/*.parquet"
-
+# ---------------------------------------------------------
+# Silver batch processing
+# ---------------------------------------------------------
 
 def start_silver_batch():
     """Read Bronze files, validate and deduplicate orders, then overwrite outputs.
 
-    Valid orders replace ``SILVER_PATH``. Invalid rows replace the quarantine
+    Valid orders replace SILVER_PATH. Invalid rows replace the quarantine
     output only when the current input contains invalid rows.
     """
 
@@ -125,6 +128,10 @@ def start_silver_batch():
 
     spark.stop()
 
+
+# ---------------------------------------------------------
+# Script entry point
+# ---------------------------------------------------------
 
 if __name__ == "__main__":
     start_silver_batch()
