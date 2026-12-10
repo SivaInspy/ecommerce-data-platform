@@ -33,16 +33,20 @@ Run these commands from the `spark/` directory.
 | `python run_silver_batch.py` | Read Bronze, validate and transform records, and write Silver/quarantine |
 | `python run_silver.py` | Additional Silver entry point; check its implementation before choosing it over the batch entry point |
 | `python run_gold.py` | Aggregate Silver data into Gold datasets |
-| `python validate_gold_metrics.py` | Compare overall Gold metrics with Silver-derived values |
+| `python tests/validate_gold_metrics.py` | Compare overall Gold metrics with Silver-derived values |
 | `python export_gold_to_csv.py` | Export Gold datasets to CSV under `bi_export/` |
 | `python inspect_duplicates.py` | Inspect duplicate order IDs in Bronze |
-| `python validate_gold.py` | Run the additional Gold validation utility |
+| `python tests/validate_gold.py` | Run the additional Gold validation utility |
 
 Start Kafka from the repository root before running the producer or Bronze stream. The producer sends sample events to the `orders` topic at the configured host broker address. Start the Bronze stream before publishing events so it can consume the messages.
 
 ## Dependencies and configuration
 
-Install the dependencies listed in this directory's `requirements.txt` in a PySpark-compatible Python environment.
+Install the dependencies listed in this directory's `requirements.txt` in a PySpark-compatible Python environment:
+
+```powershell
+python -m pip install -r requirements.txt
+```
 
 Kafka connection details, topic name, data paths, and checkpoint locations are configured in `config/settings.py`. Spark session and Kafka connector configuration are in `app/session/spark_session.py`. Confirm that the Kafka connector matches the installed Spark and Scala versions.
 
@@ -74,7 +78,7 @@ After Bronze data has been written, run the batch processing and reporting jobs:
 Set-Location spark
 python run_silver_batch.py
 python run_gold.py
-python validate_gold_metrics.py
+python tests/validate_gold_metrics.py
 python export_gold_to_csv.py
 ```
 
