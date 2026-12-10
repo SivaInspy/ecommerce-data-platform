@@ -1,10 +1,18 @@
 """Factory for the Spark session used by the streaming application."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import SparkSession
 
 from config.settings import APP_NAME
 from config.settings import LOG_LEVEL
 
+
+# ---------------------------------------------------------
+# Function and class definitions
+# ---------------------------------------------------------
 
 def create_spark_session():
     """Create or reuse the local Spark session with the Kafka connector enabled.
