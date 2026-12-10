@@ -1,5 +1,9 @@
 """Compare overall Gold metrics with metrics recalculated directly from Silver."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import count
 from pyspark.sql.functions import sum
@@ -10,9 +14,17 @@ from app.schemas.order_schema import silver_order_schema
 from config.settings import SILVER_PATH
 
 
+# ---------------------------------------------------------
+# Gold dataset configuration
+# ---------------------------------------------------------
+
 # Gold dataset directories are relative to the Spark working directory.
 GOLD_PATH = "gold"
 
+
+# ---------------------------------------------------------
+# Spark session initialization
+# ---------------------------------------------------------
 
 spark = (
     SparkSession.builder
