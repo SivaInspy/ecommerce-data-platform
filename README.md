@@ -236,7 +236,7 @@ In a terminal whose working directory is `spark/`:
 ```powershell
 python run_silver_batch.py
 python run_gold.py
-python validate_gold_metrics.py
+python tests/validate_gold_metrics.py
 python export_gold_to_csv.py
 ```
 
