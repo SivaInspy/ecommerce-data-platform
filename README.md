@@ -1,891 +1,406 @@
 # Real-Time E-Commerce Data Platform
 
-A production-style data engineering project demonstrating an end-to-end e-commerce data platform using Apache Kafka, Apache Spark Structured Streaming, Docker, Apache Airflow, Parquet, and Power BI.
+An end-to-end e-commerce data engineering project built around Apache Kafka, Apache Spark Structured Streaming, PySpark, Docker, Apache Airflow, Parquet, and Power BI.
 
-The platform ingests order events through Kafka, processes them using Spark, applies data-quality validation and deduplication, produces analytical Gold datasets, and exposes the results through a Power BI dashboard.
+The platform publishes order events to Kafka, ingests them into the Bronze layer with Spark Structured Streaming, validates and transforms data into Silver, creates business aggregates in Gold, validates the analytical outputs, and exports reporting datasets for Power BI.
+
+> **Repository layout and entry points have been reorganized.** The producer and sample data now live under `spark/app/`, and the former Bronze `run.py` entry point is now `spark/run_bronze.py`. Use the paths and commands in this README rather than older examples that refer to the previous layout.
 
 ---
 
 ## Architecture
 
-```text
-                    REAL-TIME E-COMMERCE DATA PLATFORM
-
-┌──────────────────────┐
-│   E-Commerce Events  │
-│                      │
-│   Order JSON Events  │
-└──────────┬───────────┘
-           │
-           ▼
-┌──────────────────────┐
-│   Python Producer    │
-│                      │
-│   kafka-python       │
-└──────────┬───────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│        Apache Kafka          │
-│                              │
-│        orders topic          │
-│                              │
-│  Events • Partitions •       │
-│  Offsets                     │
-└──────────┬───────────────────┘
-           │
-           │ Structured Streaming
-           ▼
-┌──────────────────────────────┐
-│   Spark Structured Streaming │
-│                              │
-│   Consume → Parse → Write    │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│        BRONZE LAYER          │
-│                              │
-│   Source-oriented Parquet    │
-│                              │
-│   Kafka → Parquet            │
-└──────────┬───────────────────┘
-           │
-           │ Spark Batch Processing
-           ▼
-┌──────────────────────────────┐
-│         SILVER LAYER         │
-│                              │
-│  • Schema enforcement        │
-│  • Type conversion           │
-│  • Data validation           │
-│  • Deduplication             │
-│  • Data-quality checks       │
-└──────────┬───────────────────┘
-           │
-      ┌────┴──────────────┐
-      │                   │
-      ▼                   ▼
-┌───────────────┐   ┌────────────────┐
-│ Silver        │   │  Quarantine    │
-│ Parquet       │   │                │
-│               │   │ Invalid data   │
-│ Valid records │   │ + error reason │
-└───────┬───────┘   └────────────────┘
-        │
-        ▼
-┌──────────────────────────────┐
-│          GOLD LAYER          │
-│                              │
-│  • Revenue by Category       │
-│  • Revenue by City           │
-│  • Overall Metrics           │
-│  • Average Order Value       │
-│  • Sales Trend               │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│       BI EXPORT LAYER        │
-│                              │
-│       Gold → CSV             │
-└──────────┬───────────────────┘
-           │
-           ▼
-┌──────────────────────────────┐
-│          POWER BI            │
-│                              │
-│  • KPI Cards                 │
-│  • Revenue by Category       │
-│  • Revenue by City           │
-│  • Sales Trend               │
-└──────────────────────────────┘
-
-
-┌─────────────────────────────────────────────────────────────┐
-│                    ORCHESTRATION / PLATFORM                 │
-│                                                             │
-│ Docker • Airflow • Git • Configuration • Logging            │
-│ Spark Checkpointing • Validation • Automated Processing     │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    A[Order Events] --> B[Python Kafka Producer]
+    B --> C[Kafka - orders topic]
+    C --> D[Spark Structured Streaming]
+    D --> E[Bronze Parquet]
+    E --> F[Silver Batch Processing]
+    F --> G[Valid and Deduplicated Records]
+    F --> H[Quarantine - Invalid Records]
+    G --> I[Gold Aggregations]
+    I --> J[Gold Validation]
+    I --> K[BI CSV Export]
+    K --> L[Power BI Dashboard]
+    M[Apache Airflow] -. orchestration .-> F
+    M -. orchestration .-> I
+    M -. orchestration .-> J
 ```
+
+### End-to-end data flow
+
+```text
+spark/app/producer/producer.py
+          |
+          v
+     Kafka (orders)
+          |
+          v
+spark/run_bronze.py
+          |
+          v
+   Bronze Parquet
+          |
+          v
+spark/run_silver_batch.py
+       /       \
+      v         v
+   Silver    Quarantine
+      |
+      v
+spark/run_gold.py
+      |
+      +--> Gold validation
+      |
+      v
+spark/export_gold_to_csv.py
+      |
+      v
+  Power BI
+```
+
+Streaming ingestion is a separate, long-running process. The Airflow DAG orchestrates the batch Silver, Gold, and Gold-validation tasks; it does not start Kafka or the Bronze stream.
 
 ---
 
-## Data Flow
+## Technology stack
 
-```text
-Kafka
-  ↓
-Spark Structured Streaming
-  ↓
-Bronze Parquet
-  ↓
-Silver Validation + Transformation + Deduplication
-  ↓
-Gold Business Aggregations
-  ↓
-CSV BI Export
-  ↓
-Power BI
-```
-
-Apache Airflow orchestrates the Silver → Gold → Validation processing flow.
-
----
-
-## Technology Stack
-
-| Technology | Purpose |
+| Technology | Role |
 |---|---|
-| Python | Event producer and application code |
-| Apache Kafka | Event streaming and decoupled ingestion |
-| Apache Spark | Distributed data processing |
-| Spark Structured Streaming | Kafka event consumption |
-| PySpark | Data transformation and analytics |
+| Python | Producer and Spark application code |
+| Apache Kafka | Event transport and buffering |
+| Apache Spark / PySpark | Distributed processing |
+| Spark Structured Streaming | Kafka-to-Bronze ingestion |
 | Parquet | Columnar data storage |
-| Docker | Containerization |
-| Apache Airflow | Workflow orchestration |
-| Power BI | Business intelligence and visualization |
-| Git | Version control |
-| GitHub | Source code and portfolio |
+| Docker / Docker Compose | Local service and Spark environments |
+| Apache Airflow | Batch workflow orchestration |
+| Power BI | Business intelligence and reporting |
+| Git / GitHub | Version control and project hosting |
 
 ---
 
-# Pipeline Components
+## Repository structure
 
-## 1. Kafka Producer
-
-A Python producer generates e-commerce order events and publishes them to the Kafka `orders` topic.
-
-Example event:
-
-```json
-{
-  "order_id": 1,
-  "customer_id": 101,
-  "customer_name": "Arun",
-  "city": "Chennai",
-  "product_id": "P001",
-  "product_name": "iPhone 16",
-  "category": "Mobile",
-  "price": 79999,
-  "payment_method": "UPI",
-  "order_time": "2026-09-05 22:55:00"
-}
-```
-
----
-
-## 2. Bronze Layer
-
-Spark Structured Streaming consumes events from Kafka and writes the parsed records to Parquet.
-
-Responsibilities:
-
-- Kafka consumption
-- JSON parsing
-- Schema application
-- Streaming checkpointing
-- Append-only Bronze storage
-
-Location:
-
-```text
-spark/bronze/
-```
-
----
-
-## 3. Silver Layer
-
-The Silver processing layer converts Bronze data into clean, validated, business-ready records.
-
-Processing includes:
-
-- Schema enforcement
-- Timestamp conversion
-- Required-field validation
-- Price validation
-- Duplicate removal
-- Data-quality classification
-
-Valid records are written to:
-
-```text
-spark/silver/
-```
-
-Invalid records are written to:
-
-```text
-spark/quarantine/
-```
-
----
-
-## 4. Data Quality
-
-Invalid records are not silently discarded.
-
-The pipeline identifies conditions such as:
-
-```text
-MISSING_ORDER_ID
-MISSING_CUSTOMER_ID
-MISSING_PRICE
-INVALID_PRICE
-MISSING_ORDER_TIME
-```
-
-Invalid records are isolated in the quarantine layer for further investigation.
-
----
-
-## 5. Deduplication Strategy
-
-Deduplication was explicitly tested against the sample data.
-
-A key finding was that deduplicating only by `order_id` was unsafe because the same order ID can appear with different business attributes.
-
-For example, order `101` contained two distinct records:
-
-```text
-order_id = 101
-customer_id = 201
-price = 50000
-```
-
-and:
-
-```text
-order_id = 101
-customer_id = 202
-price = 60000
-```
-
-Therefore, the Silver transformation uses exact-record deduplication rather than blindly removing records based only on `order_id`.
-
-Detailed troubleshooting and deduplication decisions are documented in:
-
-- `docs/DATA_DEDUPLICATION.md`
-- `docs/TROUBLESHOOTING.md`
-
----
-
-# 6. Gold Layer
-
-The Gold layer produces business-level analytical datasets.
-
-### Revenue by Category
-
-```text
-category
-total_revenue
-total_orders
-```
-
-### Revenue by City
-
-```text
-city
-total_revenue
-total_orders
-```
-
-### Overall Metrics
-
-```text
-total_orders
-total_revenue
-average_order_value
-```
-
-### Sales Trend
-
-```text
-order_date
-total_orders
-total_revenue
-```
-
-Gold datasets are stored as Parquet:
-
-```text
-spark/gold/
-├── overall_metrics/
-├── revenue_by_category/
-├── revenue_by_city/
-└── sales_trend/
-```
-
----
-
-# 7. Gold Validation
-
-The pipeline validates Gold metrics against the Silver source data.
-
-The validation checks:
-
-- Total order count
-- Total revenue
-- Average order value
-
-The validation process fails if the Gold results do not match the expected Silver-derived metrics.
-
-This provides a validation contract between the Silver and Gold layers.
-
-Expected validation output:
-
-```text
-✓ Total orders match.
-✓ Total revenue matches.
-✓ Average order value matches.
-
-✓ Gold metrics match Silver source data.
-✓ Validation successful.
-```
-
----
-
-# 8. BI Export Layer
-
-The Gold Parquet datasets are converted into reporting-friendly CSV files.
-
-```text
-spark/bi_export/
-├── overall_metrics.csv
-├── revenue_by_category.csv
-├── revenue_by_city.csv
-└── sales_trend.csv
-```
-
-Data flow:
-
-```text
-Gold Parquet
-     ↓
-Spark Export Job
-     ↓
-BI-ready CSV
-     ↓
-Power BI
-```
-
-The BI export files should be regenerated from the Gold layer rather than manually modified.
-
----
-
-# 9. Power BI Dashboard
-
-The Power BI dashboard provides:
-
-- Total Orders
-- Total Revenue
-- Average Order Value
-- Revenue by Category
-- Revenue by City
-- Sales Trend
-
-Current sample metrics:
-
-| Metric | Value |
-|---|---:|
-| Total Orders | 7 |
-| Total Revenue | ₹449,998 |
-| Average Order Value | ₹64,285.43 |
-
-Dashboard documentation is available under:
-
-```text
-powerbi/README.md
-```
-
----
-
-# 10. Airflow Orchestration
-
-Apache Airflow orchestrates the analytical processing workflow.
-
-Current DAG flow:
-
-```text
-Silver Processing
-       ↓
-Gold Processing
-       ↓
-Gold Validation
-```
-
-Airflow uses DockerOperator to execute the Spark processing jobs using the Dockerized Spark image.
-
-This separates:
-
-- Workflow orchestration
-- Spark processing
-- Data storage
-- Validation
-
----
-
-# 11. Docker
-
-The Spark processing environment is containerized.
-
-The Spark image contains:
-
-- Apache Spark 4.0.0
-- PySpark
-- Application code
-- Configuration
-- Processing jobs
-- Validation jobs
-
-Docker Compose is used to run the Spark processing environment and Airflow services.
-
----
-
-# Project Structure
+The following is the current high-level layout. Runtime data and generated outputs are created under the Spark project; not every runtime directory is checked into Git.
 
 ```text
 ecommerce-data-platform/
-│
-├── airflow/
-│   ├── dags/
-│   ├── logs/
-│   ├── plugins/
-│   ├── config/
-│   ├── Dockerfile
-│   └── docker-compose.yml
-│
-├── spark/
-│   ├── app/
-│   │   ├── consumers/
-│   │   ├── parsers/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   ├── session/
-│   │   ├── transformers/
-│   │   └── utils/
-│   │
-│   ├── config/
-│   ├── tests/
-│   ├── bronze/
-│   ├── silver/
-│   ├── gold/
-│   ├── quarantine/
-│   ├── checkpoint/
-│   ├── checkpoint_silver/
-│   ├── bi_export/
-│   ├── Dockerfile
-│   ├── docker-compose.yml
-│   ├── requirements.txt
-│   ├── run.py
-│   ├── run_silver.py
-│   ├── run_silver_batch.py
-│   ├── run_gold.py
-│   ├── export_gold_to_csv.py
-│   └── validate_gold_metrics.py
-│
-├── powerbi/
-│   ├── ECommerce_Sales_Dashboard.pbix
-│   └── README.md
-│
-├── docs/
-│   ├── DATA_DEDUPLICATION.md
-│   └── TROUBLESHOOTING.md
-│
-├── producer.py
-├── docker-compose.yml
-├── .gitignore
-└── README.md
+|
+|-- airflow/
+|   |-- dags/
+|   |   `-- ecommerce_pipeline.py
+|   |-- Dockerfile
+|   |-- docker-compose.yml
+|   `-- requirements.txt
+|
+|-- dashboard/
+|   `-- README.md                 # Dashboard documentation pointer
+|
+|-- docker/
+|   `-- README.md                 # Docker setup notes
+|
+|-- docs/
+|   |-- ARCHITECTURE.md
+|   |-- DATA_DEDUPLICATION.md
+|   |-- TROUBLESHOOTING.md
+|   `-- README.md
+|
+|-- images/
+|   |-- Ecommerce.jpg
+|   `-- README.md
+|
+|-- spark/
+|   |-- app/
+|   |   |-- consumers/            # Kafka consumer
+|   |   |-- data/                 # Sample input data and raw datasets
+|   |   |   `-- raw/
+|   |   |-- parsers/              # Kafka JSON parsing
+|   |   |-- producer/             # Kafka order-event producer
+|   |   |-- schemas/              # Spark data schemas
+|   |   |-- services/             # Streaming, Silver, and Gold services
+|   |   |-- session/              # Spark session setup
+|   |   |-- transformers/         # Data quality and transformations
+|   |   `-- utils/                # Shared utilities and logging
+|   |
+|   |-- config/                   # Spark application settings
+|   |-- tests/                    # Consumer and Gold validation tests
+|   |-- bi_export/                # Reporting CSV snapshots
+|   |-- powerbi/                  # Power BI report and preview
+|   |-- run_bronze.py             # Bronze Kafka streaming entry point
+|   |-- run_silver.py             # Silver entry point
+|   |-- run_silver_batch.py       # Silver batch processing
+|   |-- run_gold.py               # Gold aggregation
+|   |-- export_gold_to_csv.py     # Gold-to-CSV export
+|   |-- inspect_duplicates.py     # Duplicate inspection utility
+|   |-- validate_gold.py          # Additional Gold validation
+|   |-- validate_gold_metrics.py  # Gold vs. Silver metric validation
+|   |-- Dockerfile
+|   |-- docker-compose.yml
+|   `-- README.md
+|
+|-- artifacts/                    # Local Hadoop/Windows runtime utilities
+|-- docker-compose.yml             # Kafka and ZooKeeper
+|-- requirements.txt
+|-- .gitignore
+`-- README.md
 ```
 
----
+### Key locations
 
-## Repository map
-
-| Path | Purpose |
+| Path | Responsibility |
 |---|---|
-| `producer.py` | Fixed sample event publisher using `kafka-python` |
-| `producer/` | Reserved for a modular producer implementation; source files are currently empty |
-| `spark/app/` | Spark schemas, Kafka consumer/parser, quality rules, transformations, and services |
-| `spark/run*.py`, `spark/*gold*.py` | Streaming, Silver, Gold, export, inspection, and validation entry points |
-| `spark/config/settings.py` | Kafka topic, paths, and application configuration |
-| `airflow/` | Airflow image, Compose setup, and orchestration DAG |
-| `docker-compose.yml` | Local Kafka and ZooKeeper services |
-| `powerbi/` | Power BI report and preview image |
-| `spark/bi_export/` | Checked-in sample BI CSVs and export notes |
-| `docs/` | Architecture, operations, troubleshooting, and data semantics |
-| `data/`, `bronze/`, `silver/`, `artifacts/` | Data/artifact folders; runtime outputs are generally created under `spark/` |
+| `spark/app/producer/` | Kafka producer implementation |
+| `spark/app/data/` | Sample CSV inputs and raw data files |
+| `spark/app/consumers/` | Kafka consumer implementation |
+| `spark/app/parsers/` | Event parsing |
+| `spark/app/schemas/` | Order schema definitions |
+| `spark/app/transformers/` | Quality rules and data transformations |
+| `spark/app/services/` | Streaming, Silver, and Gold processing services |
+| `spark/config/settings.py` | Kafka topic, checkpoint, and data-path settings |
+| `spark/bi_export/` | Generated Power BI CSV files |
+| `spark/powerbi/` | Power BI report and dashboard preview |
+| `airflow/dags/` | Airflow pipeline definition |
+| `docs/` | Architecture, data semantics, and troubleshooting |
+
+### Housekeeping and layout changes
+
+- Consolidated producer implementation and sample/raw datasets under `spark/app/`.
+- Moved the Bronze streaming command from `run.py` to `run_bronze.py`.
+- Kept Spark processing entry points and Spark-specific configuration within `spark/`.
+- Grouped application code by responsibility (consumer, parser, producer, schema, service, session, transformer, and utility).
+- Retained root-level Docker Compose for Kafka and ZooKeeper, with separate Spark and Airflow Docker configurations.
+- Added/retained component-level README files to make setup and ownership clearer.
 
 ---
 
 ## Prerequisites
 
 - Docker Desktop with Docker Compose
-- Python compatible with the pinned dependencies in each component
-- Java runtime required by the installed PySpark distribution
-- Power BI Desktop to open the `.pbix` report
+- Python and dependencies compatible with the Spark and Kafka packages in this repository
+- A Java runtime compatible with the installed PySpark distribution
+- Power BI Desktop to open the report
 
-Install dependencies in the component you plan to run. The root `requirements.txt` is a convenience list; producer, Spark, and Airflow have separate requirement files. Airflow is intended to run in Docker rather than in the root Python environment.
+Use the root requirements file for the root-level environment where applicable. Install the Spark dependencies for Spark jobs and the Airflow dependencies through the Airflow Docker image.
+
+Example PowerShell setup:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r producer\requirements.txt
+pip install -r requirements.txt
 ```
 
-For Spark, install `spark/requirements.txt` in a Spark-capable environment. The stream's Kafka connector is configured in `spark/app/session/spark_session.py`; verify it matches the installed Spark/Scala versions if you change PySpark.
+For Spark-specific dependencies:
+
+```powershell
+pip install -r spark\requirements.txt
+```
+
+Check the component requirements files if dependency installation has changed. The Spark Kafka connector must be compatible with the installed Spark and Scala versions.
 
 ---
 
 ## Run locally (Windows PowerShell)
 
-1. Start Kafka and ZooKeeper from the repository root:
+Run the following from the repository root unless a step says otherwise.
 
-   ```powershell
-   docker compose up -d
-   docker compose ps
-   ```
-
-2. Start the sample producer in another terminal:
-
-   ```powershell
-   python producer.py
-   ```
-
-   It sends five fixed order events to `orders` at `localhost:9092`, sleeping two seconds between events. Start the Spark stream before sending them; `producer/` itself is an empty package scaffold.
-
-3. Start the Spark Bronze stream in another terminal:
-
-   ```powershell
-   Set-Location spark
-   python run.py
-   ```
-
-   Leave it running while messages are produced. Stop with Ctrl+C. Bronze output and the streaming checkpoint are relative to `spark/`.
-
-4. In `spark/`, run the batch layers in order:
-
-   ```powershell
-   python run_silver_batch.py
-   python run_gold.py
-   python validate_gold_metrics.py
-   python export_gold_to_csv.py
-   ```
-
-5. Import the four CSV files from `spark/bi_export/` into Power BI, or open `powerbi/ecommerce-data-platform.pbix` and refresh its sources as needed.
-
-For a single Dockerized Spark job, build from `spark/` with `docker build -t ecommerce-spark:latest .`, then run it with appropriate host data mounts. The Dockerfile's default command is `run_gold.py`, which requires Silver data to be mounted or present.
-
----
-
-# Running the Project
-
-## Start Kafka
-
-From the project root:
+### 1. Start Kafka and ZooKeeper
 
 ```powershell
 docker compose up -d
+docker compose ps
 ```
 
-Verify the containers:
+The root Compose project exposes Kafka at `localhost:9092` for host processes. The internal Compose listener is `kafka:29092`.
+
+### 2. Start the Bronze streaming job
+
+Open a new terminal:
 
 ```powershell
-docker ps
+Set-Location spark
+python run_bronze.py
 ```
 
----
+Keep the process running while events are produced. Stop it with `Ctrl+C`. The job consumes JSON messages from the Kafka `orders` topic and appends parsed records to the Bronze Parquet output.
 
-## Start the Kafka Producer
+### 3. Publish order events
 
-Install the Python dependency:
+The producer code is now under `spark/app/producer/`. Inspect `spark/app/producer/README.md` for the current package instructions and run the producer using the entry point documented there. Ensure its Kafka bootstrap address is reachable from the process that runs it.
 
-```powershell
-pip install kafka-python
-```
+### 4. Run Silver, Gold, validation, and BI export
 
-Run:
-
-```powershell
-python producer.py
-```
-
-The producer publishes order events to:
-
-```text
-orders
-```
-
----
-
-## Run Spark Bronze Streaming
-
-From the Spark directory:
-
-```powershell
-cd spark
-python run.py
-```
-
-The streaming application consumes Kafka events and writes them to Bronze.
-
----
-
-## Run Silver Processing
+In a terminal whose working directory is `spark/`:
 
 ```powershell
 python run_silver_batch.py
-```
-
-Processing flow:
-
-```text
-Bronze
-  ↓
-Validation
-  ↓
-Quarantine
-  ↓
-Transformation
-  ↓
-Deduplication
-  ↓
-Silver
-```
-
----
-
-## Run Gold Processing
-
-```powershell
 python run_gold.py
-```
-
----
-
-## Validate Gold Metrics
-
-```powershell
 python validate_gold_metrics.py
-```
-
----
-
-## Generate BI Exports
-
-```powershell
 python export_gold_to_csv.py
 ```
 
-This generates:
+The processing sequence is:
 
 ```text
-spark/bi_export/
-├── overall_metrics.csv
-├── revenue_by_category.csv
-├── revenue_by_city.csv
-└── sales_trend.csv
+Bronze
+  |
+  v
+Silver validation and transformation
+  |--------------------|
+  v                    v
+Silver Parquet      Quarantine Parquet
+  |
+  v
+Gold aggregations
+  |
+  v
+Gold metric validation
+  |
+  v
+BI CSV export
 ```
+
+The Spark paths are configured in `spark/config/settings.py` and are relative to the Spark working directory. Review those settings before running from a different working directory or inside Docker.
+
+### 5. Open the Power BI report
+
+Open `spark/powerbi/ecommerce-data-platform.pbix` in Power BI Desktop. Refresh or point the report to the CSV exports under `spark/bi_export/` as required.
 
 ---
 
-# Airflow
+## Pipeline components
 
-The Airflow environment is available under:
+### Producer and Kafka
+
+The producer publishes JSON order events to the Kafka `orders` topic. Its implementation is located within `spark/app/producer/`; sample and raw CSV data are grouped in `spark/app/data/`.
+
+The event schema is defined in `spark/app/schemas/order_schema.py`. The payload contains order, customer, product, price, payment, and event-time attributes.
+
+### Bronze layer
+
+`spark/run_bronze.py` starts Spark Structured Streaming. The stream reads from Kafka, parses the event value according to the order schema, and appends parsed records to the Bronze Parquet location. A checkpoint preserves streaming progress between restarts.
+
+### Silver layer
+
+`spark/run_silver_batch.py` reads Bronze data and applies validation and transformation rules. Valid records are written to Silver; invalid records are retained in Quarantine with an error reason.
+
+Current quality checks include missing order ID, missing customer ID, missing price, invalid/non-positive price, and missing order time.
+
+Deduplication uses exact-row semantics rather than assuming that `order_id` alone uniquely identifies a record. Two records that share an order ID but differ in other business attributes should not be collapsed just because their IDs match. See [DATA_DEDUPLICATION.md](docs/DATA_DEDUPLICATION.md).
+
+### Gold layer
+
+`spark/run_gold.py` creates the business-level analytical datasets:
+
+| Dataset | Example fields |
+|---|---|
+| Revenue by category | `category`, `total_revenue`, `total_orders` |
+| Revenue by city | `city`, `total_revenue`, `total_orders` |
+| Overall metrics | `total_orders`, `total_revenue`, `average_order_value` |
+| Sales trend | `order_date`, `total_orders`, `total_revenue` |
+
+### Gold validation
+
+`spark/validate_gold_metrics.py` compares the overall Gold metrics with independently computed values from Silver, including total order count, revenue, and average order value.
+
+### BI export and Power BI
+
+`spark/export_gold_to_csv.py` exports Gold datasets as CSV files under `spark/bi_export/`. Treat these CSVs as generated reporting outputs; regenerate them from Gold rather than editing them manually.
+
+---
+
+## Airflow orchestration
+
+Airflow configuration and the DAG are in `airflow/`. The `ecommerce_data_pipeline` DAG runs these DockerOperator tasks sequentially:
 
 ```text
-airflow/
+Silver batch processing
+        |
+        v
+Gold processing
+        |
+        v
+Gold metric validation
 ```
 
-The DAG orchestrates:
-
-```text
-Silver Processing
-      ↓
-Gold Processing
-      ↓
-Gold Validation
-```
-
----
-
-# Data Engineering Concepts Demonstrated
-
-This project demonstrates practical implementation of:
-
-- Event-driven ingestion
-- Kafka producers and consumers
-- Kafka topic-based decoupling
-- Spark Structured Streaming
-- Schema enforcement
-- Parquet data lake architecture
-- Bronze / Silver / Gold architecture
-- Data-quality validation
-- Quarantine / dead-letter processing
-- Deduplication
-- Batch data transformation
-- Analytical aggregations
-- Data validation contracts
-- Spark checkpointing
-- Docker containerization
-- Airflow orchestration
-- BI data preparation
-- Power BI dashboards
-- Git-based development
-
----
-
-# Engineering Challenges Solved
-
-## Duplicate Data
-
-The initial implementation used order ID-based deduplication.
-
-Testing revealed that this could incorrectly remove legitimate records when the same order ID contained different business attributes.
-
-The implementation was changed to exact-record deduplication.
-
-See:
-
-```text
-docs/DATA_DEDUPLICATION.md
-```
-
----
-
-## Invalid Records
-
-Invalid records are separated from valid records rather than being silently dropped.
-
-This allows the pipeline to preserve problematic records for investigation.
-
----
-
-## Gold Data Validation
-
-Gold metrics are independently recalculated from Silver and compared with the generated Gold dataset.
-
-This helps detect transformation or aggregation errors.
-
----
-
-## Data flow
-
-```text
-External Kafka producer -> Kafka (orders) -> Spark Structured Streaming -> spark/bronze/
-  -> Silver batch -> spark/silver/data/ + spark/quarantine/data/
-  -> Gold batch -> spark/gold/{overall_metrics,revenue_by_category,revenue_by_city,sales_trend}/
-  -> CSV export -> spark/bi_export/ -> Power BI
-```
-
-The stream writes parsed order columns to Bronze in append mode. Silver validates the Bronze records, quarantines invalid rows, converts `order_time` to a timestamp, removes exact duplicate rows, and overwrites its outputs on each batch run. Gold aggregates Silver records. Airflow's `ecommerce_data_pipeline` DAG runs Silver, Gold, and Gold metric validation in sequence using DockerOperator.
-
----
-
-## Airflow
-
-Start the separate Airflow Compose project from `airflow/`:
+Start the Airflow stack from its directory:
 
 ```powershell
 Set-Location airflow
 docker compose up --build
 ```
 
-The web UI is at `http://localhost:8080`. The Compose file initializes an `admin` user with the development password `admin`; change it before exposing this local setup beyond a trusted machine. Enable and trigger the `ecommerce_data_pipeline` DAG. It calls `run_silver_batch.py`, `run_gold.py`, and `validate_gold_metrics.py` inside `ecommerce-spark:latest` containers.
-
-Before running the DAG, build the Spark image and set `SPARK_PROJECT_PATH` in `airflow/docker-compose.yml` to the host path of this repo's `spark` directory. The DAG bind-mounts its Bronze, Silver, Gold, quarantine, and checkpoint directories. Airflow needs access to the Docker socket. The Spark Kafka settings use `localhost:9092`, which works for host-run Spark; a Spark container needs a broker address reachable from that container. See [Airflow operations](airflow/README.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
+Open `http://localhost:8080`, enable `ecommerce_data_pipeline`, and trigger it. Review [airflow/README.md](airflow/README.md) before running the DAG: build the Spark image, configure `SPARK_PROJECT_PATH` to the host's `spark/` directory, ensure Docker socket access, and generate Bronze data first. The DAG runs batch jobs; it does not launch Kafka or the Bronze streaming job.
 
 ---
 
-## Data contract and outputs
+## Docker
 
-Orders contain `order_id`, `customer_id`, `customer_name`, `city`, `product_id`, `product_name`, `category`, `price`, `payment_method`, and `order_time`. See [architecture and data contract](docs/ARCHITECTURE.md). Current quality rules require order ID, customer ID, price, and order time, and require price > 0. Invalid output includes `error_reason` values such as `MISSING_ORDER_ID`, `MISSING_CUSTOMER_ID`, `MISSING_PRICE`, `INVALID_PRICE`, and `MISSING_ORDER_TIME`.
+- Root `docker-compose.yml`: Kafka and ZooKeeper for local development.
+- `spark/Dockerfile` and `spark/docker-compose.yml`: Spark image and Spark job execution.
+- `airflow/Dockerfile` and `airflow/docker-compose.yml`: Airflow webserver, scheduler, metadata database, and DAG environment.
 
-Gold datasets are `revenue_by_category`, `revenue_by_city`, `overall_metrics`, and `sales_trend`. CSV exports are generated from Gold and can be recreated with the command above. They are reporting snapshots, not the authoritative data. Historical sample metric counts in older notes can differ from a newly generated dataset; calculate metrics from the current Silver output.
+Build the Spark image from the Spark directory:
+
+```powershell
+Set-Location spark
+docker build -t ecommerce-spark:latest .
+```
+
+Container networking and host-mounted paths must be configured for the environment in which the Spark job runs. In particular, `localhost:9092` inside a container refers to that container, not automatically to the host Kafka broker.
 
 ---
 
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Architecture and data contract](docs/ARCHITECTURE.md)
-- [Deduplication semantics](docs/DATA_DEDUPLICATION.md)
-- [Troubleshooting and known configuration constraints](docs/TROUBLESHOOTING.md)
-- [Producer](producer/README.md) · [Spark](spark/README.md) · [Airflow](airflow/README.md) · [Docker](docker/README.md) · [Power BI](powerbi/README.md)
+- [System architecture and data contract](docs/ARCHITECTURE.md)
+- [Data deduplication decisions](docs/DATA_DEDUPLICATION.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Spark jobs and entry points](spark/README.md)
+- [Producer instructions](spark/app/producer/README.md)
+- [Sample data notes](spark/app/data/README.md)
+- [Airflow setup](airflow/README.md)
+- [Docker setup](docker/README.md)
+- [Power BI dashboard](spark/powerbi/README.md)
 
 ---
 
-## Current scope
+## Engineering concepts demonstrated
 
-This repository is a local demonstration, not a production deployment. Kafka runs with a single broker and plaintext listeners; the pipeline uses local paths and overwrite batch outputs; no schema registry, event ID, automated deployment, or production secrets management is configured. See the docs for operating constraints and recommended next steps.
-
----
-
-# Current Project Status
-
-The core end-to-end pipeline is implemented and validated.
-
-```text
-✓ Kafka ingestion
-✓ Spark Structured Streaming
-✓ Bronze layer
-✓ Silver transformation
-✓ Data-quality validation
-✓ Quarantine layer
-✓ Deduplication
-✓ Gold aggregations
-✓ Gold validation
-✓ Dockerized Spark
-✓ Airflow orchestration
-✓ BI export
-✓ Power BI dashboard
-✓ Git/GitHub version control
-✓ Troubleshooting documentation
-```
+- Event-driven ingestion with Kafka
+- Producer/consumer separation
+- Spark Structured Streaming
+- Bronze, Silver, and Gold lakehouse-style layers
+- Schema-based JSON parsing
+- Data-quality validation and quarantine
+- Exact-row deduplication
+- Batch transformations and analytical aggregations
+- Checkpointing
+- Gold-to-Silver metric reconciliation
+- Parquet storage and CSV reporting exports
+- Dockerized Spark execution
+- Airflow batch orchestration
+- Power BI reporting
 
 ---
 
-# Future Enhancements
+## Current scope and operational notes
 
-Potential future improvements include:
+This repository is a local engineering demonstration rather than a production deployment. The current setup uses a single Kafka broker with plaintext listeners, local filesystem paths, and batch outputs that are overwritten by processing jobs. Production deployment would require additional work around authentication, secrets, durable/shared storage, schema evolution, monitoring, automated testing, and deployment controls.
 
-- Cloud deployment on AWS
-- AWS S3 data lake integration
-- AWS MSK
-- EMR / EMR Serverless
-- Infrastructure as Code
-- CI/CD pipeline enhancements
-- Automated data-quality testing
-- Schema evolution handling
-- Monitoring and alerting
-- Production-grade metadata management
-- Incremental Gold processing
-- Streaming Silver processing
+Runtime folders such as Bronze, Silver, Gold, Quarantine, and checkpoints may be generated locally and are not all represented in the source tree. Treat application code and `spark/config/settings.py` as authoritative for configured runtime paths.
 
 ---
 
-# Author
+## Author
 
 **Sivakumar Dayalan**
 
 Senior Data Engineer
 
-Core areas:
-
 ```text
-Data Engineering
-Apache Spark
-PySpark
-Scala
-Kafka
-AWS
-Airflow
-Databricks
-SQL
-Python
-Data Quality
-Data Platforms
+Data Engineering | Apache Spark | PySpark | Scala | Kafka
+AWS | Airflow | Databricks | SQL | Python | Data Quality
 ```
