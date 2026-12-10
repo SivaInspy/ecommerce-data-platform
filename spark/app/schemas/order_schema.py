@@ -1,3 +1,7 @@
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 """Spark schemas for Kafka order payloads and persisted Silver records."""
 
 from pyspark.sql.types import StructType
