@@ -1,18 +1,27 @@
 """Transform validated Bronze orders into the Silver representation."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import DataFrame
+
 from pyspark.sql.functions import col
 from pyspark.sql.functions import to_timestamp
 
+
+# ---------------------------------------------------------
+# Silver order transformation
+# ---------------------------------------------------------
 
 def transform_orders(orders_df: DataFrame) -> DataFrame:
     """Convert order timestamps, enforce core fields, and remove exact duplicates.
 
     Args:
-        orders_df: DataFrame containing records accepted by ``validate_orders``.
+        orders_df: DataFrame containing records accepted by validate_orders.
 
     Returns:
-        DataFrame: Valid orders with timestamp-typed ``order_time``. Records
+        DataFrame: Valid orders with timestamp-typed order_time. Records
         sharing an order ID are retained when any field differs.
     """
 
