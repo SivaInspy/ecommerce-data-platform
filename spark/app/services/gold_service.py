@@ -1,5 +1,9 @@
 """Batch job that materializes analytical Gold datasets from Silver orders."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 from pyspark.sql import SparkSession
 
 from app.schemas.order_schema import silver_order_schema
@@ -15,6 +19,10 @@ from config.settings import SILVER_PATH
 # Gold output root is relative to the Spark process working directory.
 GOLD_PATH = "gold"
 
+
+# ---------------------------------------------------------
+# Function and class definitions
+# ---------------------------------------------------------
 
 def start_gold_job():
     """Read Silver orders, compute four aggregates, and overwrite Gold Parquet.
