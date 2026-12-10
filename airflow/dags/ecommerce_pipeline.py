@@ -1,5 +1,9 @@
 """Airflow DAG that runs Silver, Gold, and Gold metric checks sequentially."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 import os
 from datetime import datetime
 
@@ -56,6 +60,10 @@ with DAG(
     tags=["ecommerce", "data-engineering", "spark", "docker"],
 ) as dag:
 
+    # ---------------------------------------------------------
+    # Silver batch processing
+    # ---------------------------------------------------------
+
     silver_processing = DockerOperator(
         task_id="silver_processing",
         image=SPARK_IMAGE,
@@ -67,6 +75,10 @@ with DAG(
         mount_tmp_dir=False,
     )
 
+    # ---------------------------------------------------------
+    # Gold batch processing
+    # ---------------------------------------------------------
+
     gold_processing = DockerOperator(
         task_id="gold_processing",
         image=SPARK_IMAGE,
@@ -77,6 +89,10 @@ with DAG(
         auto_remove="success",
         mount_tmp_dir=False,
     )
+
+    # ---------------------------------------------------------
+    # Gold metrics validation
+    # ---------------------------------------------------------
 
     gold_validation = DockerOperator(
         task_id="gold_validation",
