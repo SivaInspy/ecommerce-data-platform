@@ -70,8 +70,8 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
 
-      # Path to the Spark project on the Windows host
-      SPARK_PROJECT_PATH: "C:/Users/dsiva/OneDrive/Projects/ecommerce-data-platform/spark"
+      # Host path to the Spark project; set SPARK_PROJECT_PATH in the shell or .env file.
+      SPARK_PROJECT_PATH: "${SPARK_PROJECT_PATH:?Set SPARK_PROJECT_PATH to the host Spark project directory}"
 
     volumes:
       - ./dags:/opt/airflow/dags
@@ -102,8 +102,8 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
 
-      # Path to the Spark project on the Windows host
-      SPARK_PROJECT_PATH: "C:/Users/dsiva/OneDrive/Projects/ecommerce-data-platform/spark"
+      # Host path to the Spark project; set SPARK_PROJECT_PATH in the shell or .env file.
+      SPARK_PROJECT_PATH: "${SPARK_PROJECT_PATH:?Set SPARK_PROJECT_PATH to the host Spark project directory}"
 
     volumes:
       - ./dags:/opt/airflow/dags
