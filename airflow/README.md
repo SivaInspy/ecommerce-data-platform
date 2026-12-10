@@ -15,12 +15,26 @@ Open `http://localhost:8080`, enable `ecommerce_data_pipeline`, and trigger it. 
 ## Prerequisites
 
 1. Start the root Kafka Compose project if you also run the producer/stream locally.
-2. Build the Spark image from `../spark` as `ecommerce-spark:latest`.
-3. Update `SPARK_PROJECT_PATH` in `docker-compose.yml` to the host path containing the Spark project. Docker Desktop must be able to access it.
+2. Build the Spark image from the `spark/` directory as `ecommerce-spark:latest`:
+
+   ```powershell
+   Set-Location ../spark
+   docker build -t ecommerce-spark:latest .
+   Set-Location ../airflow
+   ```
+
+3. Set `SPARK_PROJECT_PATH` to the absolute host path of the repository's `spark/` directory before starting Compose. For PowerShell:
+
+   ```powershell
+   $env:SPARK_PROJECT_PATH = "C:\path\to\ecommerce-data-platform\spark"
+   docker compose up --build
+   ```
+
+   Alternatively, define `SPARK_PROJECT_PATH` in an `.env` file in this directory. Docker Desktop must be able to access the host directory. Compose now fails early if this variable is not set.
 4. Produce Bronze Parquet before triggering the DAG, since the first task reads `bronze/*.parquet`.
 5. Ensure the Docker socket is mounted and accessible to the Airflow services for DockerOperator.
 
-The DAG mounts Bronze, Silver, Gold, quarantine, and checkpoint folders from the configured Spark path. Its checkpoint folder name is `checkpoint`; Spark's Bronze stream setting is `checkpoint_bronze`. The DAG does not currently use that checkpoint, but align the paths if adding stream orchestration. The DAG runs batch jobs in a Spark container; Spark's configured `localhost:9092` Kafka broker address is not reachable as the host broker from inside a container without network-specific configuration.
+The DAG mounts the shared `app/data` directory (which contains Bronze, Silver, Quarantine, and checkpoints), plus the `gold` and `bi_export` directories from the configured Spark path. These mount targets match the Spark container's working directory and configured output locations. The DAG runs batch jobs in a Spark container; Spark's configured `localhost:9092` Kafka broker address is not reachable as the host broker from inside a container without network-specific configuration.
 
 ## Configuration files
 
