@@ -1,15 +1,27 @@
 """Export Gold Parquet datasets as single-file CSVs for BI consumers."""
 
+# ---------------------------------------------------------
+# Imports
+# ---------------------------------------------------------
+
 import os
 import shutil
 
 from pyspark.sql import SparkSession
 
 
-# Paths are relative to the current working directory (normally ``spark/``).
+# ---------------------------------------------------------
+# Export paths
+# ---------------------------------------------------------
+
+# Paths are relative to the current working directory (normally spark/).
 GOLD_PATH = "gold"
 EXPORT_PATH = "bi_export"
 
+
+# ---------------------------------------------------------
+# Spark session initialization
+# ---------------------------------------------------------
 
 def create_spark_session():
     """Create the local Spark session used to read Gold datasets."""
@@ -21,13 +33,17 @@ def create_spark_session():
     )
 
 
+# ---------------------------------------------------------
+# Export individual Gold dataset
+# ---------------------------------------------------------
+
 def export_gold_dataset_to_csv(spark_session, dataset_name, output_filename):
     """Write one Gold dataset as a single headered CSV file.
 
     Args:
         spark_session: Active SparkSession used to read and write the dataset.
-        dataset_name: Directory name under ``GOLD_PATH``.
-        output_filename: Destination filename under ``EXPORT_PATH``.
+        dataset_name: Directory name under GOLD_PATH.
+        output_filename: Destination filename under EXPORT_PATH.
 
     Raises:
         FileNotFoundError: If Spark did not produce a CSV part file.
@@ -89,6 +105,10 @@ def export_gold_dataset_to_csv(spark_session, dataset_name, output_filename):
     print(f"Exported to: {csv_output_path}")
 
 
+# ---------------------------------------------------------
+# Export all Gold datasets
+# ---------------------------------------------------------
+
 def export_gold_datasets():
     """Export all supported Gold datasets and stop the Spark session."""
     spark_session = create_spark_session()
@@ -116,6 +136,10 @@ def export_gold_datasets():
 
     print("\nGold to BI export completed successfully.")
 
+
+# ---------------------------------------------------------
+# Script entry point
+# ---------------------------------------------------------
 
 if __name__ == "__main__":
     export_gold_datasets()
